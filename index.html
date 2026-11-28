@@ -94,6 +94,7 @@ textarea{min-height:130px;resize:vertical;font:12px ui-monospace,monospace}
   .card{padding:14px;margin:10px 0}
   .big{font-size:32px}
 }
+.studyhero{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.5rem;border-radius:20px;background:linear-gradient(120deg,#312e81,#4f46e5);color:white;margin:1rem 0}.studyhero h2{margin:.4rem 0}.studyhero p{margin:0;opacity:.9}.studyhero strong{font-size:2rem}.searchlabel{display:grid;gap:.4rem;margin:1rem 0}.searchlabel input{padding:.8rem;border:1px solid #8888;border-radius:12px;background:var(--card);color:inherit}.searchhit{display:block;width:100%;text-align:left;margin:.4rem 0;padding:.8rem}[hidden]{display:none!important}
 </style>
 <div id="app"></div><div id="toast"></div>
 <script>
@@ -131,8 +132,9 @@ function draw(){
         +(o?`<div class="kids">${kids[e.path]?rows(e.path,d+1):'<div class="row empty">Carpeta vacía</div>'}</div>`:'')}
     return `<div class="row q" draggable="true" data-p="${a}" style="--d:${d}"><i class="chev h"></i><span class="ic">📝</span><div class="t"><b>${E(e.title||nm(e.path))}</b><small>${E(bn(e.path))} · ${e.n||'?'} preguntas</small></div><button class="m" aria-label="Opciones">⋯</button></div>`}).join('');
   app.innerHTML=`<div class="wrap"><header class="top"><h1>QuizBox</h1><span class="sub">${cnt['']||0} tests</span><span class="sp"></span><button data-a="nf">+ Carpeta</button><button class="p" data-a="add">Añadir tests</button></header>
-<div class="tree"><div class="root" data-p="">📂 Inicio</div>${tree.length?rows('',0):'<div class="hint">Aún no hay tests.<br>Arrastra aquí tus archivos <b>.json</b> o pulsa <b>Añadir tests</b>.</div>'}</div>
+<div class="studyhero"><div><small>ESPACIO DE ESTUDIO</small><h2>Tu biblioteca de tests</h2><p>Encuentra tu próximo test y continúa practicando.</p></div><div><strong>${cnt['']||0}</strong> tests</div></div><label class="searchlabel">Buscar tests <input id="quizsearch" type="search" placeholder="Nombre del test…"></label><div id="searchresults" hidden></div><div class="tree"><div class="root" data-p="">📂 Inicio</div>${tree.length?rows('',0):'<div class="hint">Aún no hay tests.<br>Arrastra aquí tus archivos <b>.json</b> o pulsa <b>Añadir tests</b>.</div>'}</div>
 <p class="hint s">Arrastra tests o carpetas dentro de otras carpetas · «⋯» para renombrar, mover o borrar</p></div>`;
+  $('#quizsearch').addEventListener('input',e=>{const q=e.target.value.trim().toLocaleLowerCase('es');const out=$('#searchresults');out.hidden=!q;app.querySelector('.tree').hidden=!!q;out.replaceChildren();if(!q)return;for(const t of tree.filter(t=>!t.dir&&(t.title||t.path).toLocaleLowerCase('es').includes(q))){const b=document.createElement('button');b.className='searchhit';b.textContent=t.title||nm(t.path);b.onclick=()=>openTest(t.path);out.append(b)}if(!out.children.length)out.textContent='No hay resultados';});
 }
 
 /* ---- acciones sobre carpetas / tests ---- */

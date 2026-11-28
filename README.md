@@ -106,3 +106,6 @@ La app se sirve de una API JSON sencilla por si quieres automatizar (scripts, si
 | POST | `/api/folder?path=…` | Crear una carpeta |
 | DELETE | `/api/folder?path=…` | Borrar una carpeta y todo su contenido |
 | POST | `/api/move?from=…&to=…` | Renombrar o mover |
+
+## Integración Homelab
+Esta revisión requiere las redes internas y la imagen común creadas por Homelab. Consulta su README antes de desplegar. Los puertos web individuales ya no se publican.
