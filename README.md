@@ -24,24 +24,32 @@ Todo tu contenido son archivos normales dentro de una carpeta: subcarpetas y fic
 docker compose up -d --build
 ```
 
-La app queda servida en `http://localhost:8080`. Para exponerla solo en tu LAN, cambia el mapeo de puertos en `docker-compose.yml` (p. ej. `"192.168.1.50:8080:8080"`).
-
-El compose no incluye ningún endurecimiento del contenedor (no hay `cap_drop`, ni rootfs de solo lectura, ni contraseñas): así el contenedor puede escribir en el volumen sin problemas de permisos aunque la carpeta del host pertenezca a tu usuario.
+Dentro de Homelab, abre QUIZES por el puerto 8080 del proxy. El servicio mantiene su red interna.
 
 ### Persistencia de los tests
 
-Los tests viven en la carpeta `./data` **de tu servidor**, montada dentro del contenedor en `/data`. Eso significa que son **100% persistentes**: puedes reconstruir la imagen (`docker compose up -d --build`), actualizar la app, parar o borrar el contenedor, y tus carpetas y tests seguirán ahí, porque no se guardan dentro del contenedor sino en disco.
+El contenedor lee y escribe en `/data`, respaldado por `./data` del servidor salvo que configures `QUIZES_DATA_DIR`. Docker exige que esa carpeta exista, para detectar rutas equivocadas antes de arrancar con una biblioteca vacía. En una instalación nueva, crea `data` antes de arrancar.
 
-Copia de seguridad: copia la carpeta `./data` y ya está.
-
-Si prefieres un volumen gestionado por Docker (p. ej. para no depender de la ruta del proyecto), comenta la línea `./data:/data` y descomenta `quizbox-data:/data` en `docker-compose.yml`; para llevar tus tests actuales al volumen:
-
-```bash
-docker compose up -d
-docker cp ./data/. quizbox:/data/
+Para comprobar qué carpeta se usa y si Git sigue versionando tests:
+    
+```sh
+docker inspect quizbox --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{println .Source}}{{end}}{{end}}'
+git ls-files -- data
+git log --all --name-status -- data
 ```
 
-> Si algún día ves un error `permission denied` al crear o borrar, revisa quién es el dueño de `./data` en el host (`ls -la data`). Cualquier usuario normal de Docker (root del contenedor, o tu uid con Docker rootless) puede escribir en ella; basta con `sudo chown -R $(id -u):$(id -g) data` si viene de otra instalación.
+Para independizar los tests de Git, usa la ruta real mostrada por Docker. Haz una copia verificable antes de cambiar el montaje. Detén QUIZES brevemente si los tests pueden cambiar durante la copia. Por ejemplo, si Docker confirma que el origen es `./data` y la carpeta de destino aún no existe:
+
+```sh
+docker compose stop quizbox
+mkdir -p "$HOME/homelab-data"
+cp -a ./data "$HOME/homelab-data/quizes"
+diff -qr ./data "$HOME/homelab-data/quizes"
+```
+
+Tras comprobar la copia, fija `QUIZES_DATA_DIR` en el `.env` de QUIZES con la ruta absoluta copiada y ejecuta `docker compose up -d --build quizbox`. Abre la biblioteca para confirmar que sigues viendo los tests. Conserva la carpeta original y la copia independiente hasta comprobarlo.
+
+`.gitignore` evita incorporar datos nuevos. La retirada de tests ya versionados debe hacerse en Git con `git rm --cached` sobre las rutas concretas que se quieran dejar de versionar, después de separar y respaldar los datos. Coordina ese cambio antes de que otro equipo haga pull.
 
 ### Sin Docker
 

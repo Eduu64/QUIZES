@@ -4,7 +4,11 @@ services:
     container_name: quizbox
     restart: unless-stopped
     volumes:
-    - ./data:/data
+    - type: bind
+      source: ${QUIZES_DATA_DIR:-./data}
+      target: /data
+      bind:
+        create_host_path: false
     environment:
     - TZ=Europe/Madrid
     mem_limit: 64m
