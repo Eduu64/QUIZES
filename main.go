@@ -126,7 +126,7 @@ func tree(w http.ResponseWriter, _ *http.Request) {
                         if b, err := os.ReadFile(p); err == nil {
                                 var q struct {
                                         Title     string
-                                        Questions []json.RawMessage
+                                        Questions []struct{}
                                 }
                                 if json.Unmarshal(b, &q) == nil {
                                         m.title, m.n = q.Title, len(q.Questions)

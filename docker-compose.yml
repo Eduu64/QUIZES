@@ -12,6 +12,9 @@ services:
     environment:
     - TZ=Europe/Madrid
     mem_limit: 64m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     networks:
       quizes:
         aliases:
