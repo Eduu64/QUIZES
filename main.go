@@ -14,6 +14,7 @@ import (
         "strconv"
         "strings"
         "sync"
+        "time"
 )
 
 //go:embed index.html
@@ -283,5 +284,13 @@ func main() {
         mux.HandleFunc("/api/move", move)
         addr := env("ADDR", ":8080")
         log.Println("quizbox escuchando en", addr, "datos en", root)
-        log.Fatal(http.ListenAndServe(addr, wrap(mux)))
+        server := &http.Server{
+                Addr: addr,
+                Handler: wrap(mux),
+                ReadHeaderTimeout: 5 * time.Second,
+                ReadTimeout: 20 * time.Second,
+                WriteTimeout: 30 * time.Second,
+                IdleTimeout: 30 * time.Second,
+        }
+        log.Fatal(server.ListenAndServe())
 }
