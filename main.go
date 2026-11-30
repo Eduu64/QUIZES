@@ -60,12 +60,17 @@ func validate(q *Quiz) string {
                 }
                 var one int
                 var many []int
+                if string(bytes.TrimSpace(x.Answer)) == "null" {
+                        return "pregunta " + n + ": falta respuesta"
+                }
                 if json.Unmarshal(x.Answer, &one) == nil {
                         many = []int{one}
                 } else if json.Unmarshal(x.Answer, &many) != nil || len(many) == 0 {
                         return "pregunta " + n + ": 'answer' debe ser un número o una lista de números"
                 }
+                seen := map[int]bool{}
                 for _, a := range many {
+                        if seen[a] { return "pregunta " + n + ": respuesta duplicada" }; seen[a] = true
                         if a < 0 || a >= len(x.Options) {
                                 return "pregunta " + n + ": 'answer' fuera de rango"
                         }
@@ -202,6 +207,7 @@ func folder(w http.ResponseWriter, r *http.Request) {
 }
 
 func move(w http.ResponseWriter, r *http.Request) {
+        if r.Method != http.MethodPost { http.Error(w, "método no permitido", 405); return }
         from, to := safe(r.URL.Query().Get("from")), safe(r.URL.Query().Get("to"))
         if from == root || to == root || strings.HasPrefix(to, from+string(filepath.Separator)) {
                 http.Error(w, "movimiento no válido", 400)
