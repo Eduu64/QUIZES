@@ -105,6 +105,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 :root{color-scheme:dark;--bg:#0b111c;--card:#151e2c;--fg:#edf3ff;--mu:#a9b8cc;--bd:#2c394c;--ac:#bba4ff;--acf:#171125;--acs:#292341;--ok:#69dcb0;--oks:#15382c;--ko:#ff929c;--kos:#3a202a;--r:12px}.top{border-bottom:1px solid var(--bd);margin-bottom:16px}.tree{padding:10px}.row:hover{background:var(--acs)}.bar .in,.wrap{max-width:1000px}
 
 @media(min-width:1050px){#app:has(.home-nav){display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh;align-items:start}#app:has(.home-nav)>.wrap{grid-column:2;grid-row:1;width:100%;max-width:1250px;padding:24px 32px 48px}.home-nav{grid-column:1;grid-row:1;position:sticky;inset:auto;top:0;transform:none;width:100%;max-width:none;height:100vh;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;padding:28px 14px;background:var(--card);border:0;border-right:1px solid var(--bd);border-radius:0}.home-nav button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-height:48px;padding:12px}.studyhero{border:1px solid #443963;border-radius:12px}.stat,.mode{border:1px solid var(--bd);border-radius:12px}.summary{gap:14px}.stat{padding:20px}}
+:root { --bg:#f4f1f8; --card:#fff; --fg:#271e32; --mu:#62556e; --bd:#d9cfe3; --ac:#65329a; --acs:#f0e5fa; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#181321; --card:#231b30; --fg:#f8f0ff; --mu:#c2b1d0; --bd:#50415f; --ac:#e1b5ff; --acf:#251337; --acs:#39274c; }
+}
+.wrap { padding-inline: clamp(1rem, 4vw, 2.25rem); }
+.top { padding-block: clamp(1.35rem, 4vw, 2.6rem) 1.2rem; }
+.brand h1 { font-family: Georgia, serif; font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.05; letter-spacing: -.035em; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--ac); outline-offset: 3px; }
+::selection { background: var(--ac); color: var(--acf); }
+@media (pointer: coarse) { button { min-height: 44px; } }
+@media (prefers-reduced-motion: no-preference) { .row { transition: background-color 140ms ease-out; } }
+@media (prefers-reduced-motion: reduce) { button, .row { transition: none; } }
 </style>
 <div id="app"></div><div id="toast" role="status"></div>
 <script>
