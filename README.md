@@ -115,5 +115,8 @@ La app se sirve de una API JSON sencilla por si quieres automatizar (scripts, si
 | DELETE | `/api/folder?path=…` | Borrar una carpeta y todo su contenido |
 | POST | `/api/move?from=…&to=…` | Renombrar o mover |
 
-## Integración Homelab
-Esta revisión requiere las redes internas y la imagen común creadas por Homelab. Consulta su README antes de desplegar. Los puertos web individuales ya no se publican.
+## Acceso en Homelab
+
+Ejecuta `sh networks.sh` en [Homelab](https://github.com/Eduu64/Homelab) antes de arrancar QuizBox con Docker. El contenedor se conecta a `homelab_quizes` sin publicar puertos en el host. Nginx de Homelab recibe las peticiones en el puerto 8080 y aplica el filtro de la LAN antes de reenviarlas. QuizBox no requiere un proxy de salida.
+
+La aplicación carece de cuentas. Cualquier cliente admitido puede usar la biblioteca y modificarla mediante la interfaz o la API. Conserva `/data` fuera del repositorio si contiene tests privados y verifica una copia antes de cambiar el montaje.
