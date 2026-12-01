@@ -117,6 +117,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (pointer: coarse) { button { min-height: 44px; } }
 @media (prefers-reduced-motion: no-preference) { .row { transition: background-color 140ms ease-out; } }
 @media (prefers-reduced-motion: reduce) { button, .row { transition: none; } }
+.m .icon, .ib .icon, .mi .icon, dialog h3 .icon { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+.mode > .icon:last-child { width: 1rem; height: 1rem; margin-inline-start: auto; }
 </style>
 <div id="app"></div><div id="toast" role="status"></div>
 <script>
@@ -142,14 +144,14 @@ const saveOpen=()=>LS.set('qb.open',[...open]);
 const dirs=()=>tree.filter(e=>e.dir).map(e=>e.path).sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
 async function home(){tree=await api('/api/tree');draw()}
 
-const symbols={cap:'<path d="m2 10 10-5 10 5-10 5-10-5zm4 2v5c4 3 8 3 12 0v-5m4-2v6"/>',home:'<path d="m3 10 9-7 9 7v10H3zm6 10v-6h6v6"/>',list:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6m-6 4h6m-6 4h4"/>',chart:'<path d="M4 20v-5m5 5V9m5 11v-8m5 8V5M4 10l5-5 5 3 5-5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="m9 3-.9 2.5-2.5.9L3 6l-1 4 2 2-2 2 1 4 2.6-.4 2.5.9L9 21h6l.9-2.5 2.5-.9 2.6.4 1-4-2-2 2-2-1-4-2.6.4-2.5-.9L15 3z"/>',check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',repeat:'<path d="M3 9a8 8 0 0 1 15-3l3 3m0-5v5h-5m5 6a8 8 0 0 1-15 3l-3-3m0 5v-5h5"/>',mark:'<path d="M6 21V4h12v17l-6-4z"/>',bolt:'<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',folder:'<path d="M3 6h7l2 2h9v12H3z"/>'};
+const symbols={more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',left:'<path d="m14 5-7 7 7 7"/>',right:'<path d="m10 5 7 7-7 7"/>',cap:'<path d="m2 10 10-5 10 5-10 5-10-5zm4 2v5c4 3 8 3 12 0v-5m4-2v6"/>',home:'<path d="m3 10 9-7 9 7v10H3zm6 10v-6h6v6"/>',list:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6m-6 4h6m-6 4h4"/>',chart:'<path d="M4 20v-5m5 5V9m5 11v-8m5 8V5M4 10l5-5 5 3 5-5"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="m9 3-.9 2.5-2.5.9L3 6l-1 4 2 2-2 2 1 4 2.6-.4 2.5.9L9 21h6l.9-2.5 2.5-.9 2.6.4 1-4-2-2 2-2-1-4-2.6.4-2.5-.9L15 3z"/>',check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',repeat:'<path d="M3 9a8 8 0 0 1 15-3l3 3m0-5v5h-5m5 6a8 8 0 0 1-15 3l-3-3m0 5v-5h5"/>',mark:'<path d="M6 21V4h12v17l-6-4z"/>',bolt:'<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',folder:'<path d="M3 6h7l2 2h9v12H3z"/>'};
 const icon=n=>'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+symbols[n]+'</svg>';
 const views=[['inicio','home','Inicio'],['tests','list','Tests'],['progreso','chart','Progreso'],['ajustes','gear','Ajustes']];
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es');
 let tab='inicio', pending=null;
 const showTab=view=>{tab=view;draw();window.scrollTo(0,0)};
 const favorites=p=>LS.get('qb.favorites:'+p,[]);
-const mode=(id,ic,title,desc)=>'<button type="button" class="mode" data-study="'+id+'">'+icon(ic)+'<span><strong>'+title+'</strong><small>'+desc+'</small></span><b aria-hidden="true">›</b></button>';
+const mode=(id,ic,title,desc)=>'<button type="button" class="mode" data-study="'+id+'">'+icon(ic)+'<span><strong>'+title+'</strong><small>'+desc+'</small></span>'+icon('right')+'</button>';
 function libraryInfo(){
   return tree.filter(t=>!t.dir).map(t=>{
     const data=LS.get('qb:'+t.path,{});
@@ -185,9 +187,9 @@ function draw(){
   const rows=(p,d)=>srt(kids[p]||[]).map(e=>{
     const a=E(e.path);
     if(e.dir){const o=open.has(e.path);
-      return `<div class="row f" draggable="true" data-p="${a}" style="--d:${d}"><i class="chev${o?' o':''}"></i><span class="ic">${icon('folder')}</span><button type="button" class="n row-target" aria-expanded="${o}">${E(bn(e.path))}</button><span class="cnt">${cnt[e.path]||0}</span><button class="m" aria-label="Opciones">⋯</button></div>`
+      return `<div class="row f" draggable="true" data-p="${a}" style="--d:${d}"><i class="chev${o?' o':''}"></i><span class="ic">${icon('folder')}</span><button type="button" class="n row-target" aria-expanded="${o}">${E(bn(e.path))}</button><span class="cnt">${cnt[e.path]||0}</span><button class="m" aria-label="Opciones">${icon('more')}</button></div>`
         +(o?`<div class="kids">${kids[e.path]?rows(e.path,d+1):'<div class="row empty">Carpeta vacía</div>'}</div>`:'')}
-    return `<div class="row q" draggable="true" data-p="${a}" style="--d:${d}"><i class="chev h"></i><span class="ic">${icon('list')}</span><button type="button" class="t row-target"><b>${E(e.title||nm(e.path))}</b><small>${E(bn(e.path))} · ${e.n||'?'} preguntas</small></button><button class="m" aria-label="Opciones">⋯</button></div>`}).join('');
+    return `<div class="row q" draggable="true" data-p="${a}" style="--d:${d}"><i class="chev h"></i><span class="ic">${icon('list')}</span><button type="button" class="t row-target"><b>${E(e.title||nm(e.path))}</b><small>${E(bn(e.path))} · ${e.n||'?'} preguntas</small></button><button class="m" aria-label="Opciones">${icon('more')}</button></div>`}).join('');
   const stats=libraryInfo();
   const last=stats.find(t=>t.path===LS.get('qb.last',''))??stats.find(t=>t.answered>0);
   const answered=stats.reduce((n,t)=>n+t.answered,0);
@@ -244,10 +246,10 @@ function askOK(h3,ok,cb,dg){dlg._cb=cb;sheet(`<h3>${E(h3)}</h3><div class="acts"
 function newFolder(dir){ask('Nueva carpeta','','Crear',n=>run(async()=>{await api('/api/folder?path='+enc(sub(dir,n)),{method:'POST'});if(dir){open.add(dir);saveOpen()}}),dir?'Se creará dentro de «'+dir+'»':'Se creará en Inicio')}
 function rename(p,d){ask('Renombrar',d?bn(p):nm(p),'Guardar',n=>{const to=sub(par(p),n+(d?'':'.json'));if(to!==p)run(()=>move(p,to))})}
 function menu(p,d){
-  sheet(`<h3>${d?'📁':'📝'} ${E(d?bn(p):nm(p))}</h3>${d?'<button class="mi" data-m="up">Añadir tests aquí</button><button class="mi" data-m="nf">Nueva subcarpeta</button>':''}<button class="mi" data-m="rn">Renombrar</button><button class="mi" data-m="mv">Mover a…</button><button class="mi dg" data-m="rm">Borrar</button>`,p,d)}
+  sheet(`<h3>${icon(d?'folder':'list')} ${E(d?bn(p):nm(p))}</h3>${d?'<button class="mi" data-m="up">Añadir tests aquí</button><button class="mi" data-m="nf">Nueva subcarpeta</button>':''}<button class="mi" data-m="rn">Renombrar</button><button class="mi" data-m="mv">Mover a…</button><button class="mi dg" data-m="rm">Borrar</button>`,p,d)}
 function moveDlg(p,d){
   const ok=x=>!(d&&(x===p||x.startsWith(p+'/')));
-  sheet(`<h3>Mover «${E(d?bn(p):nm(p))}» a…</h3>`+['',...dirs()].filter(ok).map(x=>`<button class="mi" data-m="to" data-t="${E(x)}"${x===par(p)?' disabled':''}>${x?'\u2003'.repeat(x.split('/').length-1)+'📁 '+E(bn(x)):'📂 Inicio'}</button>`).join(''),p,d)}
+  sheet(`<h3>Mover «${E(d?bn(p):nm(p))}» a…</h3>`+['',...dirs()].filter(ok).map(x=>`<button class="mi" data-m="to" data-t="${E(x)}"${x===par(p)?' disabled':''}>${x?'\u2003'.repeat(x.split('/').length-1) + icon('folder')+' '+E(bn(x)):icon('home')+' Inicio'}</button>`).join(''),p,d)}
 
 /* ---- añadir tests (archivos .json o texto pegado) ---- */
 function addDlg(dir){
@@ -324,7 +326,7 @@ async function openTest(p){
   LS.set('qb.last',p);
   if (T.a.some(a=>a.length)||T.c.some(Boolean)) save();
   document.title=d.title;
-  app.innerHTML=`<div class="bar"><div class="in"><button class="ib" data-a="back" aria-label="Volver">‹</button><b class="tt">${E(d.title)}</b><span class="pg" id="pg"></span><button class="p" data-a="grade">Corregir</button></div></div>
+  app.innerHTML=`<div class="bar"><div class="in"><button class="ib" data-a="back" aria-label="Volver">${icon('left')}</button><b class="tt">${E(d.title)}</b><span class="pg" id="pg"></span><button class="p" data-a="grade">Corregir</button></div></div>
 <nav class="nav" id="nav" aria-label="Preguntas">${d.questions.map((_,i)=>`<button class="chip" id="n${i}" data-n="${i}">${i+1}</button>`).join('')}</nav>
 <div class="wrap"><div id="res"></div><div id="qs">${d.questions.map(card).join('')}</div></div>`;
   if(pending?.path===p){
