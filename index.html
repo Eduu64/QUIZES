@@ -137,18 +137,17 @@ dialog{max-block-size:calc(100dvh - 1rem)}
 .brand{gap:.7rem;min-width:0}
 .brand-mark{width:38px;height:38px;border-radius:10px;flex:none}
 .brand h1{margin:0;color:var(--fg);font-size:clamp(1.25rem,3vw,1.6rem);line-height:1.15;letter-spacing:-.025em}
-.top>[data-view=ajustes]{display:grid;place-items:center;min-block-size:44px;min-inline-size:44px}
-.practice-start{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:clamp(1rem,3vw,1.5rem);border:1px solid var(--bd);border-radius:var(--r);background:var(--acs)}
+.practice-start{display:grid;grid-template-columns:minmax(0,1fr) clamp(4rem,20vw,9rem);align-items:center;gap:clamp(.65rem,3vw,1.5rem);padding:clamp(1rem,3vw,1.5rem);border:1px solid var(--bd);border-radius:var(--r);background:var(--acs)}
 .practice-start>div{min-width:0}
+.practice-art{display:block;width:100%;height:auto;color:#65429a;justify-self:center}
 .practice-start h2{margin:0;color:var(--fg);font-size:clamp(1.35rem,3.2vw,2rem);line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
 .practice-start p{margin:.35rem 0 0;color:var(--mu);overflow-wrap:anywhere}
-.practice-start .p{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-block-size:44px;flex:none;color:#fff;background:#60328a;border-color:#60328a}
+.practice-start .p{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-block-size:44px;margin-top:.85rem;color:#fff;background:#60328a;border-color:#60328a}
 .practice-start .p:hover{background:#4b246e;border-color:#4b246e}
 @media(prefers-color-scheme:dark){
   .practice-start .p{color:#251337;background:#e1b5ff;border-color:#e1b5ff}
   .practice-start .p:hover{background:#edccff;border-color:#edccff}
 }
-@media(max-width:34rem){.practice-start{align-items:flex-start;flex-direction:column;gap:.8rem}}
 </style>
 <div id="app"></div><div id="toast" role="status"></div>
 <script>
@@ -246,8 +245,21 @@ function draw(){
   const metricCards='<div class="summary">'+stat('check',answered,'Respondidas')+stat('target',measured?Math.round(correct/measured*100)+' %':'—','Aciertos')+stat('bolt',stats.length,'Tests en biblioteca')+'</div>';
   const nav=views.map(([view,ic,label])=>'<button type="button" data-view="'+view+'"'+(tab===view?' aria-current="page"':'')+'>'+icon(ic)+label+'</button>').join('');
   const intro=`<section class="practice-start" aria-labelledby="practice-title">
-<div><h2 id="practice-title">${last?'Continúa tu práctica':'Practicar con un test'}</h2><p>${last?E(last.title||nm(last.path)):'Elige un test guardado en tu biblioteca.'}</p></div>
-<button type="button" class="p hero-button" data-study="${last?'continue':'tests'}">${last?'Continuar test':'Ver mis tests'}${icon('right')}</button>
+<div>
+  <h2 id="practice-title">${last?'Continúa tu práctica':'Practicar con un test'}</h2>
+  <p>${last?E(last.title||nm(last.path)):'Elige un test guardado en tu biblioteca.'}</p>
+  <button type="button" class="p hero-button" data-study="${last?'continue':'tests'}">${last?'Continuar test':'Ver mis tests'}${icon('right')}</button>
+</div>
+<svg class="practice-art" viewBox="0 0 152 140" aria-hidden="true" focusable="false">
+  <g transform="rotate(12 74 69)">
+    <rect x="36" y="12" width="78" height="111" rx="12" fill="#e1d3f5" stroke="currentColor" stroke-width="4"/>
+    <path d="M66 31h29M66 55h29M66 79h18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+    <path d="m51 31 3 3 5-6m-8 26 3 3 5-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="55" cy="79" r="4" fill="none" stroke="currentColor" stroke-width="2.5"/>
+  </g>
+  <circle cx="113" cy="101" r="23" fill="#65429a" stroke="#e1d3f5" stroke-width="3"/>
+  <path d="m103 101 7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
 </section>${metricCards}
 <h2 class="section-title">Modos de estudio</h2><div class="modes">${mode('tests','list','Test completo','Elige un test de tu biblioteca')}${mode('errors','repeat','Repasar errores','Vuelve a las preguntas falladas')}${mode('favorites','mark','Preguntas favoritas','Revisa las preguntas que guardaste')}${mode('quick','bolt','Estudio rápido','Practica hasta cinco preguntas')}</div>`;
   const library=`<div class="panelhead"><h2>Biblioteca de tests</h2><div><button data-a="nf">+ Carpeta</button> <button class="p" data-a="add">Añadir tests</button></div></div>
@@ -255,7 +267,7 @@ function draw(){
 <div class="tree"><div class="root" data-p="">${icon('folder')} Inicio</div>${tree.length?rows('',0):'<div class="hint">Arrastra un archivo .json o pulsa Añadir tests.</div>'}</div>`;
   const progress=`<h2 class="section-title">Tu progreso</h2>${metricCards}<ul class="progress-list">${stats.filter(t=>t.answered||t.graded).map(t=>'<li><button type="button" class="searchhit" data-quiz="'+E(t.path)+'">'+E(t.title||nm(t.path))+'<small>'+t.answered+' de '+(t.n||'—')+' respondidas</small></button></li>').join('')||'<li>Tus tests aparecerán aquí al responder preguntas.</li>'}</ul>`;
   const settings=`<h2 class="section-title">Ajustes</h2><div class="settings"><label class="tg"><input type="checkbox" id="home-inst"${LS.get('qb.inst',false)?' checked':''}> Corrección inmediata</label><p class="mu">Las respuestas y los favoritos se guardan en este navegador.</p></div>`;
-  app.innerHTML=`<main class="wrap"><header class="top"><div class="brand"><div class="brand-mark">${icon('cap')}</div><h1>QUIZES</h1></div><button type="button" data-view="ajustes" aria-label="Ajustes">${icon('gear')}</button></header>
+  app.innerHTML=`<main class="wrap"><header class="top"><div class="brand"><div class="brand-mark">${icon('cap')}</div><h1>QUIZES</h1></div></header>
 ${{inicio:intro,tests:library,progreso:progress,ajustes:settings}[tab]}
 </main><nav class="home-nav" aria-label="Navegación principal">${nav}</nav>`;
   $('#quizsearch')?.addEventListener('input',e=>{
