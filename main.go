@@ -11,6 +11,10 @@ import (
         "net/http"
         "os"
         "path/filepath"
+        "crypto/rand"
+        "crypto/subtle"
+        "encoding/hex"
+        "io/fs"
         "strconv"
         "strings"
         "sync"
@@ -34,7 +38,7 @@ func env(k, d string) string {
 }
 
 // Ruta del cliente -> ruta segura dentro de root (imposible salir con "..").
-func safe(p string) string { return filepath.Join(root, filepath.Clean("/"+p)) }
+func safe(p string) string { return filepath.Clean(string(filepath.Separator) + p)[1:] }
 
 type Question struct {
         Q           string          `json:"q"`
@@ -100,16 +104,22 @@ var (
 )
 
 func tree(w http.ResponseWriter, _ *http.Request) {
+        data, err := os.OpenRoot(root)
+        if err != nil {
+                http.Error(w, "biblioteca no disponible", 503)
+                return
+        }
+        defer data.Close()
         mu.Lock()
         defer mu.Unlock()
         out := []Entry{}
         seen := map[string]meta{}
-        filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
-                if err != nil || p == root {
+        fs.WalkDir(data.FS(), ".", func(p string, d os.DirEntry, err error) error {
+                if err != nil || p == "." {
                         return nil
                 }
-                rel, _ := filepath.Rel(root, p)
-                rel = filepath.ToSlash(rel)
+                rel := p
+                if d.Type()&os.ModeSymlink != 0 { return nil }
                 if d.IsDir() {
                         out = append(out, Entry{Path: rel, Dir: true})
                         return nil
@@ -124,7 +134,7 @@ func tree(w http.ResponseWriter, _ *http.Request) {
                 m, ok := cache[rel]
                 if !ok || m.mod != fi.ModTime().UnixNano() || m.size != fi.Size() {
                         m = meta{mod: fi.ModTime().UnixNano(), size: fi.Size()}
-                        if b, err := os.ReadFile(p); err == nil {
+                        if b, err := data.ReadFile(p); err == nil {
                                 var q struct {
                                         Title     string
                                         Questions []struct{}
@@ -144,6 +154,12 @@ func tree(w http.ResponseWriter, _ *http.Request) {
 }
 
 func quiz(w http.ResponseWriter, r *http.Request) {
+        data, err := os.OpenRoot(root)
+        if err != nil {
+                http.Error(w, "biblioteca no disponible", 503)
+                return
+        }
+        defer data.Close()
         p := r.URL.Query().Get("path")
         if !strings.HasSuffix(p, ".json") {
                 http.Error(w, "la ruta debe acabar en .json", 400)
@@ -152,7 +168,17 @@ func quiz(w http.ResponseWriter, r *http.Request) {
         f := safe(p)
         switch r.Method {
         case "GET":
-                http.ServeFile(w, r, f)
+                file, err := data.Open(f)
+                if err != nil {
+                        http.NotFound(w, r)
+                        return
+                }
+                defer file.Close()
+                if info, err := file.Stat(); err == nil && info.Mode().IsRegular() {
+                        http.ServeContent(w, r, f, info.ModTime(), file)
+                } else {
+                        http.NotFound(w, r)
+                }
         case "PUT":
                 body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4<<20))
                 if err != nil {
@@ -168,15 +194,13 @@ func quiz(w http.ResponseWriter, r *http.Request) {
                         http.Error(w, msg, 400)
                         return
                 }
-                os.MkdirAll(filepath.Dir(f), 0o755)
-                tmp := f + ".tmp"
-                if err := os.WriteFile(tmp, body, 0o644); err != nil || os.Rename(tmp, f) != nil {
+                if err := saveQuiz(data, f, body); err != nil {
                         http.Error(w, "no se pudo guardar", 500)
                         return
                 }
                 w.WriteHeader(204)
         case "DELETE":
-                if err := os.Remove(f); err != nil && !os.IsNotExist(err) {
+                if err := data.Remove(f); err != nil && !os.IsNotExist(err) {
                         http.Error(w, "no se pudo borrar: "+err.Error(), 500)
                         return
                 }
@@ -186,20 +210,42 @@ func quiz(w http.ResponseWriter, r *http.Request) {
         }
 }
 
+func saveQuiz(data *os.Root, name string, body []byte) error {
+        dir := filepath.Dir(name)
+        if err := data.MkdirAll(dir, 0o755); err != nil { return err }
+        var suffix [16]byte
+        if _, err := rand.Read(suffix[:]); err != nil { return err }
+        temp := filepath.Join(dir, ".quiz-" + hex.EncodeToString(suffix[:]))
+        file, err := data.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+        if err != nil { return err }
+        defer data.Remove(temp)
+        _, err = file.Write(body)
+        closeErr := file.Close()
+        if err != nil { return err }
+        if closeErr != nil { return closeErr }
+        return data.Rename(temp, name)
+}
+
 func folder(w http.ResponseWriter, r *http.Request) {
+        data, err := os.OpenRoot(root)
+        if err != nil {
+                http.Error(w, "biblioteca no disponible", 503)
+                return
+        }
+        defer data.Close()
         f := safe(r.URL.Query().Get("path"))
-        if f == root {
+        if f == "" {
                 http.Error(w, "ruta inválida", 400)
                 return
         }
         switch r.Method {
         case "POST":
-                if err := os.MkdirAll(f, 0o755); err != nil {
+                if err := data.MkdirAll(f, 0o755); err != nil {
                         http.Error(w, "no se pudo crear la carpeta: "+err.Error(), 500)
                         return
                 }
         case "DELETE":
-                if err := os.RemoveAll(f); err != nil {
+                if err := data.RemoveAll(f); err != nil {
                         http.Error(w, "no se pudo borrar la carpeta: "+err.Error(), 500)
                         return
                 }
@@ -208,18 +254,29 @@ func folder(w http.ResponseWriter, r *http.Request) {
 }
 
 func move(w http.ResponseWriter, r *http.Request) {
+        data, err := os.OpenRoot(root)
+        if err != nil {
+                http.Error(w, "biblioteca no disponible", 503)
+                return
+        }
+        defer data.Close()
         if r.Method != http.MethodPost { http.Error(w, "método no permitido", 405); return }
         from, to := safe(r.URL.Query().Get("from")), safe(r.URL.Query().Get("to"))
-        if from == root || to == root || strings.HasPrefix(to, from+string(filepath.Separator)) {
+        if from == "" || to == "" || strings.HasPrefix(to, from+string(filepath.Separator)) {
                 http.Error(w, "movimiento no válido", 400)
                 return
         }
-        if _, err := os.Stat(to); err == nil {
+        mu.Lock()
+        defer mu.Unlock()
+        if _, err := data.Lstat(to); err == nil {
                 http.Error(w, "ya existe algo con ese nombre en el destino", 409)
                 return
         }
-        os.MkdirAll(filepath.Dir(to), 0o755)
-        if err := os.Rename(from, to); err != nil {
+        if err := data.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+                http.Error(w, "no se pudo crear el directorio", 500)
+                return
+        }
+        if err := data.Rename(from, to); err != nil {
                 http.Error(w, "no se pudo mover: "+err.Error(), 500)
                 return
         }
@@ -268,6 +325,18 @@ func wrap(next http.Handler) http.Handler {
                 h.Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
                 if strings.HasPrefix(r.URL.Path, "/api/") {
                         h.Set("Cache-Control", "no-cache")
+                }
+                if strings.HasPrefix(r.URL.Path, "/api/") &&
+                        (r.Method == "POST" || r.Method == "PUT" || r.Method == "DELETE") {
+                        token := os.Getenv("QUIZES_WRITE_TOKEN")
+                        if token == "" {
+                                http.Error(w, "biblioteca en modo solo lectura", http.StatusForbidden)
+                                return
+                        }
+                        if subtle.ConstantTimeCompare([]byte(token), []byte(r.Header.Get("X-Quiz-Write-Token"))) != 1 {
+                                http.Error(w, "clave de edición incorrecta", http.StatusUnauthorized)
+                                return
+                        }
                 }
                 next.ServeHTTP(w, r)
         })

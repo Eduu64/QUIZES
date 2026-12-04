@@ -1,4 +1,4 @@
-FROM golang:1.22-alpine AS build
+FROM golang:1.25-alpine AS build
 WORKDIR /s
 COPY go.mod main.go index.html ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /quizbox

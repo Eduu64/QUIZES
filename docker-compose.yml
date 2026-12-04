@@ -11,6 +11,7 @@ services:
         create_host_path: false
     environment:
     - TZ=Europe/Madrid
+    - QUIZES_WRITE_TOKEN=${QUIZES_WRITE_TOKEN:-}
     mem_limit: 64m
     read_only: true
     cap_drop: [ALL]
