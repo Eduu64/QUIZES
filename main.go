@@ -64,17 +64,21 @@ func validate(q *Quiz) string {
                         return "pregunta " + n + ": falta 'q' o hay menos de 2 'options'"
                 }
                 var one int
-                var many []int
+                var many []*int
                 if string(bytes.TrimSpace(x.Answer)) == "null" {
                         return "pregunta " + n + ": falta respuesta"
                 }
                 if json.Unmarshal(x.Answer, &one) == nil {
-                        many = []int{one}
+                        many = []*int{&one}
                 } else if json.Unmarshal(x.Answer, &many) != nil || len(many) == 0 {
                         return "pregunta " + n + ": 'answer' debe ser un número o una lista de números"
                 }
                 seen := map[int]bool{}
-                for _, a := range many {
+                for _, answer := range many {
+                        if answer == nil {
+                                return "pregunta " + n + ": falta respuesta"
+                        }
+                        a := *answer
                         if seen[a] { return "pregunta " + n + ": respuesta duplicada" }; seen[a] = true
                         if a < 0 || a >= len(x.Options) {
                                 return "pregunta " + n + ": 'answer' fuera de rango"
