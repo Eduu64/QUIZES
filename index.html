@@ -126,7 +126,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 const $=s=>document.querySelector(s),app=$('#app');
 const E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const enc=encodeURIComponent;
-const api=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error((await r.text()).trim()||'Error '+r.status);return r.status==204?null:r.json()};
+let writeToken='';
+const api=async(u,o)=>{
+  const write=['PUT','POST','DELETE'].includes(o?.method);
+  const request=()=>fetch(u,write&&writeToken?{...o,headers:{...o.headers,'X-Quiz-Write-Token':writeToken}}:o);
+  let r=await request();
+  if(write&&r.status===401){
+    writeToken=prompt('Clave de edición de QUIZES')||'';
+    if(writeToken)r=await request();
+    if(r.status===401)writeToken='';
+  }
+  if(!r.ok)throw Error((await r.text()).trim()||'Error '+r.status);return r.status==204?null:r.json()};
 const par=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
 const bn=p=>p.slice(p.lastIndexOf('/')+1);
 const nm=p=>bn(p).replace(/\.json$/,'');
