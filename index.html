@@ -119,6 +119,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (prefers-reduced-motion: reduce) { button, .row { transition: none; } }
 .m .icon, .ib .icon, .mi .icon, dialog h3 .icon { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
 .mode > .icon:last-child { width: 1rem; height: 1rem; margin-inline-start: auto; }
+.home-nav button{min-block-size:44px}
+.row-target{min-block-size:44px}
+.acts{flex-wrap:wrap}
+dialog{max-block-size:calc(100dvh - 1rem)}
+.dialog-label{display:block;color:var(--mu);margin-top:.75rem}
+.studyhero h2{letter-spacing:-.04em;text-wrap:balance}
+.studyhero>div{min-inline-size:0}
+.studyhero{background:var(--acs);color:var(--fg);border:1px solid var(--bd)}
+.studyhero p{color:var(--mu)}
+.home-nav,.bar,.nav{background:var(--card)}
+.hero-button:focus-visible{outline-offset:3px}
+.library-error{margin-block:2rem;padding:clamp(1rem,4vw,2rem);background:var(--card);border:1px solid var(--bd);border-radius:var(--r)}
+@media(max-width:30rem){.studyhero{grid-template-columns:minmax(0,1fr) minmax(0,26%)}}
 </style>
 <div id="app"></div><div id="toast" role="status"></div>
 <script>
@@ -145,7 +158,14 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('v');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('v'),3500)};
 const run=async f=>{try{await f();await home()}catch(e){toast(e.message)}};
 const dlg=document.createElement('dialog');document.body.append(dlg);
-const sheet=(h,p,d)=>{dlg.innerHTML=h;dlg._p=p;dlg._d=d;if(!dlg.open)dlg.showModal()};
+const sheet=(h,p,d)=>{
+  dlg.innerHTML=h;
+  dlg.querySelector('h3').id='dialog-title';
+  dlg.setAttribute('aria-labelledby','dialog-title');
+  dlg._p=p;
+  dlg._d=d;
+  if(!dlg.open)dlg.showModal();
+};
 let T=null,io=null,depth=0,drag=null;
 
 /* ================= INICIO: árbol ================= */
@@ -250,7 +270,7 @@ async function mv(from,toDir){const to=sub(toDir,bn(from));if(to===from)return;a
 const canDrop=(src,to)=>to!==par(src)&&to!==src&&!to.startsWith(src+'/');
 /* Diálogos propios: a diferencia de prompt()/confirm() nativos, funcionan siempre
    (iframes embebidos, webviews, y aunque el navegador los bloquee). */
-function ask(h3,val,ok,cb,hint){dlg._cb=cb;sheet(`<h3>${E(h3)}</h3>${hint?`<p class="lb">${E(hint)}</p>`:''}<input type="text" id="inp" maxlength="80" autocomplete="off" spellcheck="false"${val?` value="${E(val)}"`:''} placeholder="Nombre"><div class="er" id="er"></div><div class="acts"><button data-m="cancel">Cancelar</button><button class="p" data-m="ok">${E(ok)}</button></div>`);
+function ask(h3,val,ok,cb,hint){dlg._cb=cb;sheet(`<h3>${E(h3)}</h3>${hint?`<p class="lb">${E(hint)}</p>`:''}<label class="dialog-label" for="inp">Nombre</label><input type="text" id="inp" maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="er"${val?` value="${E(val)}"`:''}><div class="er" id="er" role="status"></div><div class="acts"><button data-m="cancel">Cancelar</button><button class="p" data-m="ok">${E(ok)}</button></div>`);
   const i=$('#inp');i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();dlg.querySelector('[data-m=ok]').click()}};i.focus();i.select()}
 function askOK(h3,ok,cb,dg){dlg._cb=cb;sheet(`<h3>${E(h3)}</h3><div class="acts" style="margin-top:14px"><button data-m="cancel">Cancelar</button><button class="p${dg?' dg':''}" data-m="ok">${E(ok)}</button></div>`)}
 function newFolder(dir){ask('Nueva carpeta','','Crear',n=>run(async()=>{await api('/api/folder?path='+enc(sub(dir,n)),{method:'POST'});if(dir){open.add(dir);saveOpen()}}),dir?'Se creará dentro de «'+dir+'»':'Se creará en Inicio')}
@@ -424,7 +444,15 @@ app.addEventListener('click',e=>{
 
 async function route(){
   const h=location.hash;
-  try{if(h.startsWith('#t/'))await openTest(decodeURIComponent(h.slice(3)));else await home()}catch(e){toast(e.message);if(h)location.replace('#')}}
+  try{
+    if(h.startsWith('#t/'))await openTest(decodeURIComponent(h.slice(3)));
+    else await home();
+  }catch(e){
+    if(h.startsWith('#t/')){toast(e.message);location.replace('#');return;}
+    app.innerHTML='<main class="wrap"><section class="library-error"><h1>No se pudo abrir la biblioteca</h1><p>Comprueba la conexión con el servidor y vuelve a intentarlo.</p><button class="p" type="button">Reintentar</button></section></main>';
+    app.querySelector('button').onclick=route;
+  }
+}
 addEventListener('hashchange',route);route();
 </script>
 </html>
