@@ -13,7 +13,7 @@ Todo tu contenido son archivos normales dentro de una carpeta: subcarpetas y fic
 - ✏️ **Menú «⋯»** en cada carpeta y test: renombrar, mover o borrar.
 - 🎲 **Examen aleatorio**: mezcla N preguntas al azar de todos los tests de una carpeta (o de toda la biblioteca). Cada examen es distinto; el servidor las elige por muestreo sin cargar toda la biblioteca en memoria.
 - 🔀 **Barajar preguntas y respuestas** (Ajustes): evita memorizar la posición de la respuesta. El orden se mantiene al recargar y cambia al reiniciar.
-- 🧮 **Nota sobre 10 con penalización** opcional por fallo (−1/4, −1/3, −1/2), como en muchas oposiciones.
+- 🧮 **Nota sobre 10 con los fallos ya descontados**: por defecto cada 3 fallos restan 1 acierto, como en las oposiciones (configurable a −1/4, −1/2 o sin penalización). Las preguntas en blanco no restan.
 - ⌨️ **Atajos de teclado**: `A`–`Z`/`1`–`9` para responder, `←`/`→` para moverse, `Intro` para comprobar.
 - 💾 **Exportar e importar el progreso** del navegador para pasarlo a otro equipo, y descarga de cada test en `.json`.
 - 🔒 **Modo solo lectura** visible cuando el servidor no tiene clave de edición.
