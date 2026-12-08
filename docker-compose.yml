@@ -13,6 +13,7 @@ services:
     - TZ=Europe/Madrid
     - QUIZES_WRITE_TOKEN=${QUIZES_WRITE_TOKEN:-}
     mem_limit: 64m
+    pids_limit: 64
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
