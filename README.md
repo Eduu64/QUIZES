@@ -11,12 +11,18 @@ Todo tu contenido son archivos normales dentro de una carpeta: subcarpetas y fic
 - ➕ **Añadir tests** subiendo varios archivos a la vez o pegando un JSON; detecta duplicados y los numera `(2)`, `(3)`…
 - ✋ **Arrastrar y soltar**: suelta `.json` desde tu equipo sobre cualquier carpeta, o reordena tests y carpetas dentro de la app.
 - ✏️ **Menú «⋯»** en cada carpeta y test: renombrar, mover o borrar.
+- 🎲 **Examen aleatorio**: mezcla N preguntas al azar de todos los tests de una carpeta (o de toda la biblioteca). Cada examen es distinto; el servidor las elige por muestreo sin cargar toda la biblioteca en memoria.
+- 🔀 **Barajar preguntas y respuestas** (Ajustes): evita memorizar la posición de la respuesta. El orden se mantiene al recargar y cambia al reiniciar.
+- 🧮 **Nota sobre 10 con los fallos ya descontados**: por defecto cada 3 fallos restan 1 acierto, como en las oposiciones (configurable a −1/4, −1/2 o sin penalización). Las preguntas en blanco no restan.
+- ⌨️ **Atajos de teclado**: `A`–`Z`/`1`–`9` para responder, `←`/`→` para moverse, `Intro` para comprobar.
+- 💾 **Exportar e importar el progreso** del navegador para pasarlo a otro equipo, y descarga de cada test en `.json`.
+- 🔒 **Modo solo lectura** visible cuando el servidor no tiene clave de edición.
 - ✅ **Modo estudio**: corrección inmediata opcional, corregir todo al final, repetir solo las falladas, ver respuesta y explicación de cada pregunta.
 - 💾 **Progreso guardado en el navegador** (localStorage): cierras y continúas donde lo dejaste, sin cuentas ni bases de datos.
-- 🌓 **Modo claro y oscuro** automáticos según tu sistema.
+- 🌓 **Modo claro y oscuro** automáticos según tu sistema, o fijados en Ajustes.
 - 📱 **Responsive**: pensada para usar desde el móvil a la vez que en el escritorio.
-- ⚡ **Muy ligera**: ~10 MB de RAM en uso, interfaz de menos de 9 KB comprimida, ETag para no reenviar nada que no cambie.
-- 🏠 **Pensada para tu red de confianza**: sin cuentas, sin contraseñas, sin configuración. Las rutas están blindadas internamente contra `path traversal`.
+- ⚡ **Muy ligera**: ~12 MB de RAM en uso, interfaz de ~18 KB comprimida, ETag para no reenviar nada que no cambie.
+- 🏠 **Pensada para tu red de confianza**: sin cuentas. Leer y estudiar no pide nada; solo editar la biblioteca pide una clave opcional. Las rutas están blindadas contra `path traversal`, archivos ocultos y enlaces simbólicos.
 
 ## Despliegue con Docker
 
@@ -53,7 +59,7 @@ Tras comprobar la copia, fija `QUIZES_DATA_DIR` en el `.env` de QUIZES con la ru
 
 ### Sin Docker
 
-Requiere Go 1.22 o superior:
+Requiere Go 1.25 o superior:
 
 ```bash
 go build -o quizbox
@@ -65,9 +71,20 @@ DATA_DIR=./data ADDR=:8080 ./quizbox
 | Variable | Por defecto | Descripción |
 |---|---|---|
 | `DATA_DIR` | `/data` | Carpeta donde viven las carpetas y los tests |
-| `ADDR` | `:8080` | Dirección y puerto de escucha |
+| `ADDR` | `127.0.0.1:8080` (`:8080` en Docker) | Dirección y puerto de escucha. Fuera de Docker solo escucha en este equipo; usa `ADDR=:8080` para abrirlo a la LAN |
+| `QUIZES_WRITE_TOKEN` | vacío | Clave para crear, mover o borrar. Vacía = solo lectura |
+| `QUIZES_WRITE_TOKEN_FILE` | vacío | Alternativa: ruta a un archivo con la clave (secretos de Docker) |
 
-En el `Dockerfile` se ajustan además `GOGC`, `GOMEMLIMIT` y `GOMAXPROCS` para contener el consumo de memoria. No hay más configuración: sin usuarios ni contraseñas.
+En el `Dockerfile` se ajustan además `GOGC`, `GOMEMLIMIT` y `GOMAXPROCS` para contener el consumo de memoria, y un `HEALTHCHECK` que usa el propio binario (`quizbox -healthcheck`).
+
+## Seguridad
+
+- CSP estricta: solo se ejecuta el script embebido, autorizado por su hash SHA-256 calculado al arrancar; sin recursos externos.
+- Cabeceras `nosniff`, `no-referrer`, `COOP`/`CORP same-origin`, `Permissions-Policy` y `frame-ancestors 'none'`.
+- Toda escritura exige la cabecera `X-Quiz-Write-Token` (comparación en tiempo constante), lo que también bloquea CSRF desde otras webs.
+- Rutas confinadas con `os.Root`: no se puede salir de la biblioteca, ni tocar archivos ocultos (`.git`, temporales) ni seguir enlaces simbólicos. Un test siempre acaba en `.json` y una carpeta nunca.
+- Máximo 4 MB por test, también al leer; los errores internos se registran en el log sin exponer rutas del servidor.
+- Contenedor `scratch`, solo lectura, sin capacidades, `no-new-privileges`, límites de memoria y de procesos.
 
 ## Formato de un test
 
@@ -114,9 +131,14 @@ La app se sirve de una API JSON sencilla por si quieres automatizar (scripts, si
 | POST | `/api/folder?path=…` | Crear una carpeta |
 | DELETE | `/api/folder?path=…` | Borrar una carpeta y todo su contenido |
 | POST | `/api/move?from=…&to=…` | Renombrar o mover |
+| GET | `/api/mix?dir=…&n=…` | N preguntas al azar (1–200) de los tests de una carpeta; cada una indica su test de origen (`src`, `si`) |
+| GET | `/api/info` | `{"writable": true/false}` |
+| GET | `/healthz` | Comprobación de salud |
+
+Las operaciones de escritura necesitan la cabecera `X-Quiz-Write-Token`.
 
 ## Acceso en Homelab
 
 Ejecuta `sh networks.sh` en [Homelab](https://github.com/Eduu64/Homelab) antes de arrancar QuizBox con Docker. El contenedor se conecta a `homelab_quizes` sin publicar puertos en el host. Nginx de Homelab recibe las peticiones en el puerto 8080 y aplica el filtro de la LAN antes de reenviarlas. QuizBox no requiere un proxy de salida.
 
-La aplicación carece de cuentas. Cualquier cliente admitido puede usar la biblioteca y modificarla mediante la interfaz o la API. Conserva `/data` fuera del repositorio si contiene tests privados y verifica una copia antes de cambiar el montaje.
+La aplicación carece de cuentas. Cualquier cliente admitido puede estudiar; modificar la biblioteca exige la clave `QUIZES_WRITE_TOKEN`. Conserva `/data` fuera del repositorio si contiene tests privados y verifica una copia antes de cambiar el montaje.

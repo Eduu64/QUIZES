@@ -1,0 +1,4 @@
+data/*
+!data/ejemplo-quiz.json
+.env
+/quizbox
