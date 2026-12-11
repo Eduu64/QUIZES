@@ -39,7 +39,7 @@ code{font:.9em ui-monospace,monospace;background:var(--acs);padding:1px 5px;bord
 .practice-start>div{min-width:0}
 .practice-art{display:block;width:100%;height:auto;color:#65429a;justify-self:center}
 .practice-start h2{margin:0;font-size:clamp(1.35rem,3.2vw,2rem);line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
-.practice-start p{margin:.35rem 0 0;color:var(--mu);overflow-wrap:anywhere}
+.practice-start p{margin:.35rem 0 0;color:var(--mu);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}
 .practice-start .p{display:inline-flex;align-items:center;gap:.45rem;min-block-size:44px;margin-top:.85rem}
 .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1.5vw,14px);margin:12px 0 22px}
 .stat{min-width:0;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:clamp(9px,2vw,20px)}
@@ -159,9 +159,10 @@ textarea{min-height:130px;resize:vertical;font:12px ui-monospace,monospace}
 .library-error{margin-block:2rem;padding:clamp(1rem,4vw,2rem);background:var(--card);border:1px solid var(--bd);border-radius:var(--r)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:90vw;text-align:center}
 #toast.v{opacity:1}
+/* Solo en móviles muy estrechos se ocultan el contador de la carpeta y el detalle del test */
+@media(max-width:359px){.cnt,.t small{display:none}}
 @media(max-width:600px){
   dialog{margin:auto 0 0;width:100vw;max-width:100vw;border-radius:18px 18px 0 0}
-  .cnt,.t small{display:none}
   .card{padding:14px;margin:10px 0}
   .big{font-size:32px}
   .row{padding-left:calc(8px + var(--d,0)*12px)}
@@ -406,12 +407,18 @@ const confetti=()=>'<div class="confeti" aria-hidden="true">'+[...Array(16)].map
 /* Carrusel con scroll-snap nativo, igual que en la app de cálculo: botones, puntos y flechas. */
 const carousel=(id,title,items,sub='')=>`<section class="carrusel" id="${id}" aria-roledescription="carrusel" aria-label="${E(title)}" data-revela><div class="car-cab"><div><h2 class="section-title">${E(title)}</h2>${sub}</div><div class="car-nav"><button type="button" class="car-btn" data-car="-1" aria-label="Anterior">${icon('left')}</button><button type="button" class="car-btn" data-car="1" aria-label="Siguiente">${icon('right')}</button></div></div><div class="car-pista" tabindex="0" style="--n:${items.length}">${items.map((h,i)=>`<div class="car-item" role="group" aria-roledescription="diapositiva" aria-label="${i+1} de ${items.length}">${h}</div>`).join('')}</div><div class="car-puntos" role="group" aria-label="Ir a la diapositiva">${items.map((_,i)=>`<button type="button" data-ir="${i}" aria-label="Ir a la ${i+1}"></button>`).join('')}</div></section>`;
 const carStart=p=>p.children[0].offsetLeft;
-function carIdx(p){const it=p.children,x=p.scrollLeft,o=carStart(p);let m=0;for(let i=1;i<it.length;i++)if(Math.abs(it[i].offsetLeft-o-x)<Math.abs(it[m].offsetLeft-o-x))m=i;return m}
-function carGo(p,i){i=Math.max(0,Math.min(p.children.length-1,i));p.scrollTo({left:p.children[i].offsetLeft-carStart(p),behavior:reduced()?'auto':'smooth'})}
+/* Paradas reales del scroll: si caben varias tarjetas, las últimas comparten la posición
+   final. Hay un punto por parada, no por tarjeta, para que siempre marque dónde estás. */
+function carStops(p){const max=Math.max(0,p.scrollWidth-p.clientWidth),o=carStart(p),out=[];
+  for(const it of p.children){const x=Math.min(max,it.offsetLeft-o);if(!out.length||x-out.at(-1)>4)out.push(x)}
+  if(max-out.at(-1)>4)out.push(max);return out}
+function carIdx(p){const s=carStops(p),x=p.scrollLeft;let m=0;for(let i=1;i<s.length;i++)if(Math.abs(s[i]-x)<Math.abs(s[m]-x))m=i;return m}
+function carGo(p,i){const s=carStops(p);p.scrollTo({left:s[Math.max(0,Math.min(s.length-1,i))],behavior:reduced()?'auto':'smooth'})}
 function carPaint(c){
   const p=c.querySelector('.car-pista'),ini=p.scrollLeft<=4,fin=p.scrollLeft+p.clientWidth>=p.scrollWidth-4;
-  const i=fin&&!ini?p.children.length-1:carIdx(p),[a,b]=c.querySelectorAll('.car-btn');
-  c.querySelectorAll('.car-puntos button').forEach((d,j)=>d.setAttribute('aria-current',String(j===i)));
+  const n=carStops(p).length,i=carIdx(p),[a,b]=c.querySelectorAll('.car-btn'),box=c.querySelector('.car-puntos');
+  if(box.children.length!==n)box.innerHTML=Array.from({length:n},(_,j)=>`<button type="button" data-ir="${j}" aria-label="Ir a la posición ${j+1} de ${n}"></button>`).join('');
+  box.querySelectorAll('button').forEach((d,j)=>d.setAttribute('aria-current',String(j===i)));
   a.disabled=ini;b.disabled=fin;p.classList.toggle('hay-izq',!ini);p.classList.toggle('hay-der',!fin);
   c.classList.toggle('sin-scroll',p.scrollWidth<=p.clientWidth+4)}
 let carRaf=0;
@@ -497,7 +504,7 @@ function draw(){
   const intro=`<section class="practice-start" aria-labelledby="practice-title">
 <div>
   <h2 id="practice-title">${last?'Continúa tu práctica':'Practicar con un test'}</h2>
-  <p>${last?E(last.title||nm(last.path)):'Elige un test guardado en tu biblioteca.'}</p>
+  <p${last?' title="'+E(last.title||nm(last.path))+'"':''}>${last?E(last.title||nm(last.path)):'Elige un test guardado en tu biblioteca.'}</p>
   <button type="button" class="p hero-button" data-study="${last?'continue':'tests'}">${last?'Continuar test':'Ver mis tests'}${icon('right')}</button>
 </div>
 <div class="practice-art">${mascot()}</div>
@@ -509,7 +516,7 @@ ${stats.length?carousel('car-tests','Tus tests',stats.slice(0,10).map(testCard),
 <label class="searchlabel">Buscar tests <input id="quizsearch" type="search" placeholder="Título, archivo o carpeta…" autocomplete="off"></label><div id="searchresults" hidden aria-live="polite"></div>
 <div class="tree" data-revela><div class="root" data-p="">${icon('folder')} Inicio</div>${tree.length?rows('',0):`<div class="vacio hint">${mascot('feliz','peque')}<p>${writable?'Arrastra un archivo .json o pulsa Añadir tests.':'La biblioteca está vacía.'}</p></div>`}</div>`;
   const prog=stats.filter(t=>t.answered||t.graded);
-  const progress=`${banner('Tu progreso','Cada pregunta corregida suma. Repasa los errores hasta dejarlos a cero.',ART.progreso)}${metricCards}<ul class="progress-list">${prog.map((t,i)=>'<li data-revela style="--d:'+Math.min(i,8)+'"><button type="button" class="searchhit" data-quiz="'+E(t.path)+'">'+E(t.title||nm(t.path))+'<small>'+t.answered+' de '+(t.n||'—')+' respondidas · '+pct(t.correct,t.measured)+' aciertos'+(t.errors?' · '+t.errors+' errores':'')+'</small><span class="meter" aria-hidden="true"><i style="width:'+(t.measured?Math.round(t.correct/t.measured*100):0)+'%"></i></span></button>'+(t.errors?'<button type="button" data-errors="'+E(t.path)+'">'+icon('repeat')+' Errores</button>':'')+'</li>').join('')||'<li class="vacio">'+mascot('animo','peque')+'<p>Tus tests aparecerán aquí al responder preguntas.</p></li>'}</ul>`;
+  const progress=`${banner('Tu progreso','Cada pregunta corregida suma. Repasa los errores hasta dejarlos a cero.',ART.progreso)}${metricCards}<ul class="progress-list">${prog.map((t,i)=>'<li data-revela style="--d:'+Math.min(i,8)+'"><button type="button" class="searchhit" data-quiz="'+E(t.path)+'">'+E(t.title||nm(t.path))+'<small>'+t.answered+' de '+(t.n||'—')+' respondidas · '+pct(t.correct,t.measured)+' aciertos'+(t.errors?' · '+t.errors+(t.errors===1?' error':' errores'):'')+'</small><span class="meter" aria-hidden="true"><i style="width:'+(t.measured?Math.round(t.correct/t.measured*100):0)+'%"></i></span></button>'+(t.errors?'<button type="button" data-errors="'+E(t.path)+'">'+icon('repeat')+' Errores</button>':'')+'</li>').join('')||'<li class="vacio">'+mascot('animo','peque')+'<p>Tus tests aparecerán aquí al responder preguntas.</p></li>'}</ul>`;
   const sel=(id,map,cur)=>`<select id="${id}">${Object.entries(map).map(([k,v])=>`<option value="${k}"${k===cur?' selected':''}>${Array.isArray(v)?v[0]:v}</option>`).join('')}</select>`;
   const chk=(id,key,label)=>`<label class="tg"><input type="checkbox" id="${id}"${LS.get(key,false)?' checked':''}> ${label}</label>`;
   const settings=`<h2 class="section-title">Ajustes</h2><div class="settings">
