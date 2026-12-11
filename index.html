@@ -27,7 +27,9 @@ code{font:.9em ui-monospace,monospace;background:var(--acs);padding:1px 5px;bord
 .m .icon,.ib .icon,.mi .icon,dialog h3 .icon{width:1.15em;height:1.15em;vertical-align:-.2em}
 .sp{flex:1}
 .mu,.hint{color:var(--mu)}
-.wrap{max-width:1000px;margin:0 auto;padding:0 clamp(1rem,4vw,2.25rem) 105px}
+:root{--tw:1000px;--gut:clamp(1rem,4vw,2.25rem)}
+@media(min-width:1800px){:root{--tw:1120px}}
+.wrap{max-width:var(--tw);margin:0 auto;padding:0 var(--gut) 105px}
 /* ---------- inicio ---------- */
 .top{display:flex;align-items:center;gap:10px;min-height:64px;padding-block:.65rem;margin-bottom:clamp(.85rem,2vw,1.35rem);border-bottom:1px solid var(--bd)}
 .brand{display:flex;align-items:center;gap:.7rem;min-width:0}
@@ -94,16 +96,20 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--bd);border-bottom-wi
 @media(min-width:1050px){
   #app:has(.home-nav){display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh;align-items:start}
   #app:has(.home-nav)>.wrap{grid-column:2;grid-row:1;width:100%;max-width:1250px;padding:24px 32px 48px}
+  .progress-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,26rem),1fr));column-gap:28px}
   .home-nav{grid-column:1;grid-row:1;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:8px;padding:28px 14px;border:0;border-right:1px solid var(--bd)}
   .home-nav button{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:48px;padding:12px;font-size:.95rem}
 }
+/* Pantallas grandes: el contenido crece con la ventana en vez de quedarse en una columna estrecha. */
+@media(min-width:1600px){#app:has(.home-nav)>.wrap{max-width:1640px;padding:32px 48px 56px}}
+@media(min-width:2200px){#app:has(.home-nav){grid-template-columns:260px minmax(0,1fr)}#app:has(.home-nav)>.wrap{max-width:2000px;padding:40px 64px 64px}.home-nav{padding:32px 18px}}
 /* ---------- test ---------- */
 .bar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--bd)}
-.bar .in{max-width:1000px;margin:auto;display:flex;align-items:center;gap:10px;padding:0 14px;height:62px}
+.bar .in{max-width:var(--tw);margin:auto;display:flex;align-items:center;gap:10px;padding:0 var(--gut);height:62px}
 .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
 .pg{color:var(--mu);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ib{padding:6px 12px;font-size:18px;line-height:1.2}
-.nav{position:sticky;top:62px;z-index:19;display:flex;gap:6px;overflow-x:auto;padding:8px 14px;background:var(--card);border-bottom:1px solid var(--bd);scrollbar-width:none}
+.nav{position:sticky;top:62px;z-index:19;display:flex;gap:6px;overflow-x:auto;padding:8px max(var(--gut),calc((100% - var(--tw))/2 + var(--gut)));background:var(--card);border-bottom:1px solid var(--bd);scrollbar-width:none}
 .nav::-webkit-scrollbar{display:none}
 .chip{flex:none;min-width:38px;height:34px;padding:0 8px;border-radius:9px;font-size:13px}
 .chip.on{background:var(--acs);border-color:var(--ac)}
@@ -186,6 +192,10 @@ textarea{min-height:130px;resize:vertical;font:12px ui-monospace,monospace}
 .carrusel.sin-scroll .car-nav,.carrusel.sin-scroll .car-puntos{visibility:hidden}
 .car-pista{display:grid;grid-auto-flow:column;grid-auto-columns:min(78%,15.5rem);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding:4px 2px 10px;scrollbar-width:none;border-radius:var(--r);--fi:0px;--fd:0px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fi),#000 calc(100% - var(--fd)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--fi),#000 calc(100% - var(--fd)),transparent 100%)}
 .car-pista::-webkit-scrollbar{display:none}
+.carrusel{container-type:inline-size}
+@container (min-width:62rem){.car-pista{--k:min(var(--n,5),5);grid-auto-columns:calc((100% - (var(--k) - 1)*12px)/var(--k))}}
+@container (min-width:92rem){.car-pista{--k:min(var(--n,6),6);gap:16px;grid-auto-columns:calc((100% - (var(--k) - 1)*16px)/var(--k))}}
+@container (min-width:110rem){.car-pista{--k:min(var(--n,7),7)}}
 .car-pista.hay-izq{--fi:2.5rem}.car-pista.hay-der{--fd:2.5rem}
 .car-item{scroll-snap-align:start;display:flex;min-width:0}.car-item>*{flex:1}
 .car-puntos{display:flex;justify-content:center;gap:2px}
@@ -394,7 +404,7 @@ const brandMark='<svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="tr
 const confetti=()=>'<div class="confeti" aria-hidden="true">'+[...Array(16)].map((_,i)=>`<i style="--x:${(i*61)%100}%;--c:${['#ffd166','#ff8fab','#7ad7b0','#8ecbff','#8e6be8'][i%5]};--r:${(i%2?1:-1)*(180+i*37)}deg;--t:${(i*53)%400}ms"></i>`).join('')+'</div>';
 
 /* Carrusel con scroll-snap nativo, igual que en la app de cálculo: botones, puntos y flechas. */
-const carousel=(id,title,items,sub='')=>`<section class="carrusel" id="${id}" aria-roledescription="carrusel" aria-label="${E(title)}" data-revela><div class="car-cab"><div><h2 class="section-title">${E(title)}</h2>${sub}</div><div class="car-nav"><button type="button" class="car-btn" data-car="-1" aria-label="Anterior">${icon('left')}</button><button type="button" class="car-btn" data-car="1" aria-label="Siguiente">${icon('right')}</button></div></div><div class="car-pista" tabindex="0">${items.map((h,i)=>`<div class="car-item" role="group" aria-roledescription="diapositiva" aria-label="${i+1} de ${items.length}">${h}</div>`).join('')}</div><div class="car-puntos" role="group" aria-label="Ir a la diapositiva">${items.map((_,i)=>`<button type="button" data-ir="${i}" aria-label="Ir a la ${i+1}"></button>`).join('')}</div></section>`;
+const carousel=(id,title,items,sub='')=>`<section class="carrusel" id="${id}" aria-roledescription="carrusel" aria-label="${E(title)}" data-revela><div class="car-cab"><div><h2 class="section-title">${E(title)}</h2>${sub}</div><div class="car-nav"><button type="button" class="car-btn" data-car="-1" aria-label="Anterior">${icon('left')}</button><button type="button" class="car-btn" data-car="1" aria-label="Siguiente">${icon('right')}</button></div></div><div class="car-pista" tabindex="0" style="--n:${items.length}">${items.map((h,i)=>`<div class="car-item" role="group" aria-roledescription="diapositiva" aria-label="${i+1} de ${items.length}">${h}</div>`).join('')}</div><div class="car-puntos" role="group" aria-label="Ir a la diapositiva">${items.map((_,i)=>`<button type="button" data-ir="${i}" aria-label="Ir a la ${i+1}"></button>`).join('')}</div></section>`;
 const carStart=p=>p.children[0].offsetLeft;
 function carIdx(p){const it=p.children,x=p.scrollLeft,o=carStart(p);let m=0;for(let i=1;i<it.length;i++)if(Math.abs(it[i].offsetLeft-o-x)<Math.abs(it[m].offsetLeft-o-x))m=i;return m}
 function carGo(p,i){i=Math.max(0,Math.min(p.children.length-1,i));p.scrollTo({left:p.children[i].offsetLeft-carStart(p),behavior:reduced()?'auto':'smooth'})}
