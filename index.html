@@ -322,8 +322,12 @@ const api=async(u,o={})=>{
     r=await request();
   }
   if(r.status===401){writeToken='';SS.set('qb.token','')}
+  // Sesión de Homelab caducada: Nginx redirige a /_login y llega su página en HTML.
+  if(r.redirected&&new URL(r.url).pathname==='/_login')throw Error('La sesión de Homelab ha caducado. Recarga la página para volver a entrar.');
   if(!r.ok)throw Error((await r.text()).trim()||'Error '+r.status);
-  return r.status===204?null:r.json()};
+  if(r.status===204)return null;
+  const body=await r.text();
+  try{return JSON.parse(body)}catch{throw Error('Respuesta inesperada del servidor. Recarga la página.')}};
 
 /* ================= utilidades ================= */
 const par=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
