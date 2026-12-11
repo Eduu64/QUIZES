@@ -33,6 +33,9 @@ code{font:.9em ui-monospace,monospace;background:var(--acs);padding:1px 5px;bord
 /* ---------- inicio ---------- */
 .top{display:flex;align-items:center;gap:10px;min-height:64px;padding-block:.65rem;margin-bottom:clamp(.85rem,2vw,1.35rem);border-bottom:1px solid var(--bd)}
 .brand{display:flex;align-items:center;gap:.7rem;min-width:0}
+.top .tema-btn{margin-left:auto;display:inline-flex;align-items:center;gap:.4rem;min-height:40px;padding:.3rem .8rem;border-radius:999px;font-size:.88rem;font-weight:650}
+.top .tema-btn .icon{width:18px;height:18px}
+@media(max-width:420px){.top .tema-btn span{display:none}}
 .brand-mark{background:#765ddd;color:#fff;border-radius:10px;width:38px;height:38px;display:grid;place-items:center;flex:none}
 .brand h1{margin:0;font-size:clamp(1.25rem,3vw,1.6rem);line-height:1.15;letter-spacing:-.025em;font-weight:800}
 .practice-start{display:grid;grid-template-columns:minmax(0,1fr) clamp(7.5rem,30vw,15rem);align-items:center;gap:clamp(.65rem,3vw,1.5rem);padding:clamp(1rem,3vw,1.5rem);border:1px solid var(--bd);border-radius:var(--r);background:var(--acs)}
@@ -297,6 +300,13 @@ function applyTheme(){
   $('meta[name=theme-color]').content=(t==='dark'||(t==='auto'&&darkQ.matches))?'#181321':'#f4f1f8';
 }
 applyTheme();darkQ.addEventListener?.('change',applyTheme);
+/* Botón de tema de la cabecera: Sistema → Claro → Oscuro, igual que en Homelab y el resto de apps */
+const THEMES=['auto','light','dark'],THEME_N={auto:'Sistema',light:'Claro',dark:'Oscuro'};
+function themeBtn(){
+  const t=LS.get('qb.theme','auto'),n=THEMES[(THEMES.indexOf(t)+1)%3];
+  const ic={auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',dark:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'}[t];
+  return `<button type="button" class="tema-btn" data-a="tema" aria-label="Tema: ${THEME_N[t]}. Cambiar a ${THEME_N[n]}" title="Tema: ${THEME_N[t]}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><span>${THEME_N[t]}</span></button>`;
+}
 
 /* ================= API y clave de edición ================= */
 let writeToken=SS.get('qb.token'),writable=true;
@@ -531,7 +541,7 @@ ${stats.length?carousel('car-tests','Tus tests',stats.slice(0,10).map(testCard),
 <div class="acts" style="justify-content:flex-start"><button type="button" data-a="export">${icon('download')} Exportar progreso</button><label class="btn">Importar progreso<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
 <h3>Edición</h3><p class="mu">${writable?(writeToken?'La clave de edición está recordada en esta pestaña.':'Se pedirá la clave de edición al modificar la biblioteca.'):'Servidor en modo solo lectura.'}</p>${writeToken?'<div class="acts" style="justify-content:flex-start"><button type="button" data-a="forget">Olvidar clave</button></div>':''}
 <h3>Atajos de teclado (dentro de un test)</h3><div class="kbd"><span><kbd>A</kbd>–<kbd>Z</kbd> / <kbd>1</kbd>–<kbd>9</kbd></span><span>Elegir respuesta de la pregunta actual</span><span><kbd>Intro</kbd></span><span>Comprobar la pregunta actual</span><span><kbd>←</kbd> <kbd>→</kbd></span><span>Pregunta anterior o siguiente</span></div></div>`;
-  app.innerHTML=`<main class="wrap"><header class="top"><div class="brand"><div class="brand-mark">${brandMark}</div><h1>QUIZES</h1></div></header>
+  app.innerHTML=`<main class="wrap"><header class="top"><div class="brand"><div class="brand-mark">${brandMark}</div><h1>QUIZES</h1></div>${themeBtn()}</header>
 ${{inicio:intro,tests:library,progreso:progress,ajustes:settings}[tab]}
 </main><nav class="home-nav" aria-label="Navegación principal">${nav}</nav>`;
   animate();
@@ -761,7 +771,7 @@ app.addEventListener('change',e=>{
   const set={'home-inst':'qb.inst','set-shufq':'qb.shufQ','set-shufo':'qb.shufO'}[t.id];
   if(set){LS.set(set,t.checked);return}
   if(t.id==='set-pen'){LS.set('qb.pen',t.value);return}
-  if(t.id==='set-theme'){LS.set('qb.theme',t.value);applyTheme();return}
+  if(t.id==='set-theme'){LS.set('qb.theme',t.value);applyTheme();const tb=$('.top .tema-btn');if(tb)tb.outerHTML=themeBtn();return}
   if(t.id==='imp'){const f=t.files[0];if(f)importProgress(f).catch(x=>toast(x.message));t.value='';return}
   if(!T)return;
   if(t.id==='inst'){T.inst=t.checked;LS.set('qb.inst',T.inst);return}
@@ -771,6 +781,7 @@ app.addEventListener('change',e=>{
   T.cur=i;save();paint(i);if(T.inst&&!multi)grade(i)});
 
 const ACT={
+  tema(b){const t=LS.get('qb.theme','auto');LS.set('qb.theme',THEMES[(THEMES.indexOf(t)+1)%3]);applyTheme();b.outerHTML=themeBtn();$('.top .tema-btn')?.focus();const sel=$('#set-theme');if(sel)sel.value=LS.get('qb.theme','auto')},
   nf:()=>newFolder(''),add:()=>addDlg(''),
   back:()=>depth?history.back():location.replace('#'),
   grade:gradeAll,redo,reset,
