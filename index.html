@@ -33,13 +33,16 @@ code{font:.9em ui-monospace,monospace;background:var(--acs);padding:1px 5px;bord
 /* ---------- inicio ---------- */
 .top{display:flex;align-items:center;gap:10px;min-height:64px;padding-block:.65rem;margin-bottom:clamp(.85rem,2vw,1.35rem);border-bottom:1px solid var(--bd)}
 .brand{display:flex;align-items:center;gap:.7rem;min-width:0}
+.top .tema-btn{margin-left:auto;display:inline-flex;align-items:center;gap:.4rem;min-height:40px;padding:.3rem .8rem;border-radius:999px;font-size:.88rem;font-weight:650}
+.top .tema-btn .icon{width:18px;height:18px}
+@media(max-width:420px){.top .tema-btn span{display:none}}
 .brand-mark{background:#765ddd;color:#fff;border-radius:10px;width:38px;height:38px;display:grid;place-items:center;flex:none}
 .brand h1{margin:0;font-size:clamp(1.25rem,3vw,1.6rem);line-height:1.15;letter-spacing:-.025em;font-weight:800}
 .practice-start{display:grid;grid-template-columns:minmax(0,1fr) clamp(7.5rem,30vw,15rem);align-items:center;gap:clamp(.65rem,3vw,1.5rem);padding:clamp(1rem,3vw,1.5rem);border:1px solid var(--bd);border-radius:var(--r);background:var(--acs)}
 .practice-start>div{min-width:0}
 .practice-art{display:block;width:100%;height:auto;color:#65429a;justify-self:center}
 .practice-start h2{margin:0;font-size:clamp(1.35rem,3.2vw,2rem);line-height:1.15;letter-spacing:-.035em;text-wrap:balance}
-.practice-start p{margin:.35rem 0 0;color:var(--mu);overflow-wrap:anywhere}
+.practice-start p{margin:.35rem 0 0;color:var(--mu);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden}
 .practice-start .p{display:inline-flex;align-items:center;gap:.45rem;min-block-size:44px;margin-top:.85rem}
 .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(5px,1.5vw,14px);margin:12px 0 22px}
 .stat{min-width:0;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:clamp(9px,2vw,20px)}
@@ -159,9 +162,10 @@ textarea{min-height:130px;resize:vertical;font:12px ui-monospace,monospace}
 .library-error{margin-block:2rem;padding:clamp(1rem,4vw,2rem);background:var(--card);border:1px solid var(--bd);border-radius:var(--r)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:90vw;text-align:center}
 #toast.v{opacity:1}
+/* Solo en móviles muy estrechos se ocultan el contador de la carpeta y el detalle del test */
+@media(max-width:359px){.cnt,.t small{display:none}}
 @media(max-width:600px){
   dialog{margin:auto 0 0;width:100vw;max-width:100vw;border-radius:18px 18px 0 0}
-  .cnt,.t small{display:none}
   .card{padding:14px;margin:10px 0}
   .big{font-size:32px}
   .row{padding-left:calc(8px + var(--d,0)*12px)}
@@ -296,6 +300,13 @@ function applyTheme(){
   $('meta[name=theme-color]').content=(t==='dark'||(t==='auto'&&darkQ.matches))?'#181321':'#f4f1f8';
 }
 applyTheme();darkQ.addEventListener?.('change',applyTheme);
+/* Botón de tema de la cabecera: Sistema → Claro → Oscuro, igual que en Homelab y el resto de apps */
+const THEMES=['auto','light','dark'],THEME_N={auto:'Sistema',light:'Claro',dark:'Oscuro'};
+function themeBtn(){
+  const t=LS.get('qb.theme','auto'),n=THEMES[(THEMES.indexOf(t)+1)%3];
+  const ic={auto:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',dark:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'}[t];
+  return `<button type="button" class="tema-btn" data-a="tema" aria-label="Tema: ${THEME_N[t]}. Cambiar a ${THEME_N[n]}" title="Tema: ${THEME_N[t]}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg><span>${THEME_N[t]}</span></button>`;
+}
 
 /* ================= API y clave de edición ================= */
 let writeToken=SS.get('qb.token'),writable=true;
@@ -321,8 +332,12 @@ const api=async(u,o={})=>{
     r=await request();
   }
   if(r.status===401){writeToken='';SS.set('qb.token','')}
+  // Sesión de Homelab caducada: Nginx redirige a /_login y llega su página en HTML.
+  if(r.redirected&&new URL(r.url).pathname==='/_login')throw Error('La sesión de Homelab ha caducado. Recarga la página para volver a entrar.');
   if(!r.ok)throw Error((await r.text()).trim()||'Error '+r.status);
-  return r.status===204?null:r.json()};
+  if(r.status===204)return null;
+  const body=await r.text();
+  try{return JSON.parse(body)}catch{throw Error('Respuesta inesperada del servidor. Recarga la página.')}};
 
 /* ================= utilidades ================= */
 const par=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
@@ -406,12 +421,18 @@ const confetti=()=>'<div class="confeti" aria-hidden="true">'+[...Array(16)].map
 /* Carrusel con scroll-snap nativo, igual que en la app de cálculo: botones, puntos y flechas. */
 const carousel=(id,title,items,sub='')=>`<section class="carrusel" id="${id}" aria-roledescription="carrusel" aria-label="${E(title)}" data-revela><div class="car-cab"><div><h2 class="section-title">${E(title)}</h2>${sub}</div><div class="car-nav"><button type="button" class="car-btn" data-car="-1" aria-label="Anterior">${icon('left')}</button><button type="button" class="car-btn" data-car="1" aria-label="Siguiente">${icon('right')}</button></div></div><div class="car-pista" tabindex="0" style="--n:${items.length}">${items.map((h,i)=>`<div class="car-item" role="group" aria-roledescription="diapositiva" aria-label="${i+1} de ${items.length}">${h}</div>`).join('')}</div><div class="car-puntos" role="group" aria-label="Ir a la diapositiva">${items.map((_,i)=>`<button type="button" data-ir="${i}" aria-label="Ir a la ${i+1}"></button>`).join('')}</div></section>`;
 const carStart=p=>p.children[0].offsetLeft;
-function carIdx(p){const it=p.children,x=p.scrollLeft,o=carStart(p);let m=0;for(let i=1;i<it.length;i++)if(Math.abs(it[i].offsetLeft-o-x)<Math.abs(it[m].offsetLeft-o-x))m=i;return m}
-function carGo(p,i){i=Math.max(0,Math.min(p.children.length-1,i));p.scrollTo({left:p.children[i].offsetLeft-carStart(p),behavior:reduced()?'auto':'smooth'})}
+/* Paradas reales del scroll: si caben varias tarjetas, las últimas comparten la posición
+   final. Hay un punto por parada, no por tarjeta, para que siempre marque dónde estás. */
+function carStops(p){const max=Math.max(0,p.scrollWidth-p.clientWidth),o=carStart(p),out=[];
+  for(const it of p.children){const x=Math.min(max,it.offsetLeft-o);if(!out.length||x-out.at(-1)>4)out.push(x)}
+  if(max-out.at(-1)>4)out.push(max);return out}
+function carIdx(p){const s=carStops(p),x=p.scrollLeft;let m=0;for(let i=1;i<s.length;i++)if(Math.abs(s[i]-x)<Math.abs(s[m]-x))m=i;return m}
+function carGo(p,i){const s=carStops(p);p.scrollTo({left:s[Math.max(0,Math.min(s.length-1,i))],behavior:reduced()?'auto':'smooth'})}
 function carPaint(c){
   const p=c.querySelector('.car-pista'),ini=p.scrollLeft<=4,fin=p.scrollLeft+p.clientWidth>=p.scrollWidth-4;
-  const i=fin&&!ini?p.children.length-1:carIdx(p),[a,b]=c.querySelectorAll('.car-btn');
-  c.querySelectorAll('.car-puntos button').forEach((d,j)=>d.setAttribute('aria-current',String(j===i)));
+  const n=carStops(p).length,i=carIdx(p),[a,b]=c.querySelectorAll('.car-btn'),box=c.querySelector('.car-puntos');
+  if(box.children.length!==n)box.innerHTML=Array.from({length:n},(_,j)=>`<button type="button" data-ir="${j}" aria-label="Ir a la posición ${j+1} de ${n}"></button>`).join('');
+  box.querySelectorAll('button').forEach((d,j)=>d.setAttribute('aria-current',String(j===i)));
   a.disabled=ini;b.disabled=fin;p.classList.toggle('hay-izq',!ini);p.classList.toggle('hay-der',!fin);
   c.classList.toggle('sin-scroll',p.scrollWidth<=p.clientWidth+4)}
 let carRaf=0;
@@ -497,7 +518,7 @@ function draw(){
   const intro=`<section class="practice-start" aria-labelledby="practice-title">
 <div>
   <h2 id="practice-title">${last?'Continúa tu práctica':'Practicar con un test'}</h2>
-  <p>${last?E(last.title||nm(last.path)):'Elige un test guardado en tu biblioteca.'}</p>
+  <p${last?' title="'+E(last.title||nm(last.path))+'"':''}>${last?E(last.title||nm(last.path)):'Elige un test guardado en tu biblioteca.'}</p>
   <button type="button" class="p hero-button" data-study="${last?'continue':'tests'}">${last?'Continuar test':'Ver mis tests'}${icon('right')}</button>
 </div>
 <div class="practice-art">${mascot()}</div>
@@ -509,7 +530,7 @@ ${stats.length?carousel('car-tests','Tus tests',stats.slice(0,10).map(testCard),
 <label class="searchlabel">Buscar tests <input id="quizsearch" type="search" placeholder="Título, archivo o carpeta…" autocomplete="off"></label><div id="searchresults" hidden aria-live="polite"></div>
 <div class="tree" data-revela><div class="root" data-p="">${icon('folder')} Inicio</div>${tree.length?rows('',0):`<div class="vacio hint">${mascot('feliz','peque')}<p>${writable?'Arrastra un archivo .json o pulsa Añadir tests.':'La biblioteca está vacía.'}</p></div>`}</div>`;
   const prog=stats.filter(t=>t.answered||t.graded);
-  const progress=`${banner('Tu progreso','Cada pregunta corregida suma. Repasa los errores hasta dejarlos a cero.',ART.progreso)}${metricCards}<ul class="progress-list">${prog.map((t,i)=>'<li data-revela style="--d:'+Math.min(i,8)+'"><button type="button" class="searchhit" data-quiz="'+E(t.path)+'">'+E(t.title||nm(t.path))+'<small>'+t.answered+' de '+(t.n||'—')+' respondidas · '+pct(t.correct,t.measured)+' aciertos'+(t.errors?' · '+t.errors+' errores':'')+'</small><span class="meter" aria-hidden="true"><i style="width:'+(t.measured?Math.round(t.correct/t.measured*100):0)+'%"></i></span></button>'+(t.errors?'<button type="button" data-errors="'+E(t.path)+'">'+icon('repeat')+' Errores</button>':'')+'</li>').join('')||'<li class="vacio">'+mascot('animo','peque')+'<p>Tus tests aparecerán aquí al responder preguntas.</p></li>'}</ul>`;
+  const progress=`${banner('Tu progreso','Cada pregunta corregida suma. Repasa los errores hasta dejarlos a cero.',ART.progreso)}${metricCards}<ul class="progress-list">${prog.map((t,i)=>'<li data-revela style="--d:'+Math.min(i,8)+'"><button type="button" class="searchhit" data-quiz="'+E(t.path)+'">'+E(t.title||nm(t.path))+'<small>'+t.answered+' de '+(t.n||'—')+' respondidas · '+pct(t.correct,t.measured)+' aciertos'+(t.errors?' · '+t.errors+(t.errors===1?' error':' errores'):'')+'</small><span class="meter" aria-hidden="true"><i style="width:'+(t.measured?Math.round(t.correct/t.measured*100):0)+'%"></i></span></button>'+(t.errors?'<button type="button" data-errors="'+E(t.path)+'">'+icon('repeat')+' Errores</button>':'')+'</li>').join('')||'<li class="vacio">'+mascot('animo','peque')+'<p>Tus tests aparecerán aquí al responder preguntas.</p></li>'}</ul>`;
   const sel=(id,map,cur)=>`<select id="${id}">${Object.entries(map).map(([k,v])=>`<option value="${k}"${k===cur?' selected':''}>${Array.isArray(v)?v[0]:v}</option>`).join('')}</select>`;
   const chk=(id,key,label)=>`<label class="tg"><input type="checkbox" id="${id}"${LS.get(key,false)?' checked':''}> ${label}</label>`;
   const settings=`<h2 class="section-title">Ajustes</h2><div class="settings">
@@ -520,7 +541,7 @@ ${stats.length?carousel('car-tests','Tus tests',stats.slice(0,10).map(testCard),
 <div class="acts" style="justify-content:flex-start"><button type="button" data-a="export">${icon('download')} Exportar progreso</button><label class="btn">Importar progreso<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
 <h3>Edición</h3><p class="mu">${writable?(writeToken?'La clave de edición está recordada en esta pestaña.':'Se pedirá la clave de edición al modificar la biblioteca.'):'Servidor en modo solo lectura.'}</p>${writeToken?'<div class="acts" style="justify-content:flex-start"><button type="button" data-a="forget">Olvidar clave</button></div>':''}
 <h3>Atajos de teclado (dentro de un test)</h3><div class="kbd"><span><kbd>A</kbd>–<kbd>Z</kbd> / <kbd>1</kbd>–<kbd>9</kbd></span><span>Elegir respuesta de la pregunta actual</span><span><kbd>Intro</kbd></span><span>Comprobar la pregunta actual</span><span><kbd>←</kbd> <kbd>→</kbd></span><span>Pregunta anterior o siguiente</span></div></div>`;
-  app.innerHTML=`<main class="wrap"><header class="top"><div class="brand"><div class="brand-mark">${brandMark}</div><h1>QUIZES</h1></div></header>
+  app.innerHTML=`<main class="wrap"><header class="top"><div class="brand"><div class="brand-mark">${brandMark}</div><h1>QUIZES</h1></div>${themeBtn()}</header>
 ${{inicio:intro,tests:library,progreso:progress,ajustes:settings}[tab]}
 </main><nav class="home-nav" aria-label="Navegación principal">${nav}</nav>`;
   animate();
@@ -750,7 +771,7 @@ app.addEventListener('change',e=>{
   const set={'home-inst':'qb.inst','set-shufq':'qb.shufQ','set-shufo':'qb.shufO'}[t.id];
   if(set){LS.set(set,t.checked);return}
   if(t.id==='set-pen'){LS.set('qb.pen',t.value);return}
-  if(t.id==='set-theme'){LS.set('qb.theme',t.value);applyTheme();return}
+  if(t.id==='set-theme'){LS.set('qb.theme',t.value);applyTheme();const tb=$('.top .tema-btn');if(tb)tb.outerHTML=themeBtn();return}
   if(t.id==='imp'){const f=t.files[0];if(f)importProgress(f).catch(x=>toast(x.message));t.value='';return}
   if(!T)return;
   if(t.id==='inst'){T.inst=t.checked;LS.set('qb.inst',T.inst);return}
@@ -760,6 +781,7 @@ app.addEventListener('change',e=>{
   T.cur=i;save();paint(i);if(T.inst&&!multi)grade(i)});
 
 const ACT={
+  tema(b){const t=LS.get('qb.theme','auto');LS.set('qb.theme',THEMES[(THEMES.indexOf(t)+1)%3]);applyTheme();b.outerHTML=themeBtn();$('.top .tema-btn')?.focus();const sel=$('#set-theme');if(sel)sel.value=LS.get('qb.theme','auto')},
   nf:()=>newFolder(''),add:()=>addDlg(''),
   back:()=>depth?history.back():location.replace('#'),
   grade:gradeAll,redo,reset,
